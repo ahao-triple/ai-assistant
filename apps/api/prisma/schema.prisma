@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  admin
+  user
+}
+
+enum PromptType {
+  global
+  persona
+  task
+  style
+  safety
+}
+
+enum MessageRole {
+  system
+  user
+  assistant
+}
+
+model User {
+  id             String             @id @default(cuid())
+  email          String             @unique
+  name           String
+  passwordHash   String
+  role           Role               @default(user)
+  isActive       Boolean            @default(true)
+  conversations  Conversation[]
+  presetLinks    PromptPresetUser[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+}
+
+model Prompt {
+  id          String               @id @default(cuid())
+  name        String
+  type        PromptType
+  content     String
+  isActive    Boolean              @default(true)
+  presetLinks PromptPresetPrompt[]
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+}
+
+model PromptPreset {
+  id              String                           @id @default(cuid())
+  name            String
+  description     String?
+  model           String
+  temperature     Float                            @default(0.7)
+  isActive        Boolean                          @default(true)
+  promptLinks     PromptPresetPrompt[]
+  userLinks       PromptPresetUser[]
+  knowledgeLinks  PromptPresetKnowledgeDocument[]
+  conversations   Conversation[]
+  createdAt       DateTime                         @default(now())
+  updatedAt       DateTime                         @updatedAt
+}
+
+model PromptPresetPrompt {
+  id        String       @id @default(cuid())
+  presetId  String
+  promptId  String
+  sortOrder Int          @default(0)
+  preset    PromptPreset @relation(fields: [presetId], references: [id], onDelete: Cascade)
+  prompt    Prompt       @relation(fields: [promptId], references: [id], onDelete: Cascade)
+
+  @@unique([presetId, promptId])
+}
+
+model PromptPresetUser {
+  id       String       @id @default(cuid())
+  presetId String
+  userId   String
+  preset   PromptPreset @relation(fields: [presetId], references: [id], onDelete: Cascade)
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([presetId, userId])
+}
+
+model KnowledgeDocument {
+  id            String                           @id @default(cuid())
+  name          String
+  mimeType      String
+  content       String
+  size          Int
+  isActive      Boolean                          @default(true)
+  presetLinks   PromptPresetKnowledgeDocument[]
+  createdAt     DateTime                         @default(now())
+  updatedAt     DateTime                         @updatedAt
+}
+
+model PromptPresetKnowledgeDocument {
+  id                  String            @id @default(cuid())
+  presetId            String
+  knowledgeDocumentId String
+  preset              PromptPreset      @relation(fields: [presetId], references: [id], onDelete: Cascade)
+  knowledgeDocument   KnowledgeDocument @relation(fields: [knowledgeDocumentId], references: [id], onDelete: Cascade)
+
+  @@unique([presetId, knowledgeDocumentId])
+}
+
+model Conversation {
+  id        String       @id @default(cuid())
+  title     String?
+  userId    String
+  presetId  String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  preset    PromptPreset @relation(fields: [presetId], references: [id], onDelete: Restrict)
+  messages  Message[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model Message {
+  id             String        @id @default(cuid())
+  conversationId String
+  role           MessageRole
+  content        String
+  conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime      @default(now())
+}
