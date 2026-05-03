@@ -1,3 +1,7 @@
+/**
+ * 文件说明：用户管理页，负责用户列表展示以及用户资料修改。
+ * 备注：本文件已补充中文注释，目的是帮助后续维护者快速理解职责边界与实现意图。
+ */
 import { Button, Card, Form, Input, Select, Switch, Table, Tag, Typography, message } from 'antd';
 import { useEffect, useState } from 'react';
 import { apiClient } from '../api/client';

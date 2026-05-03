@@ -1,3 +1,7 @@
+/**
+ * 文件说明：页面头部组件，用于统一后台页面标题、副标题和右侧操作区样式。
+ * 备注：本文件已补充中文注释，目的是帮助后续维护者快速理解职责边界与实现意图。
+ */
 import { Space, Tag, Typography } from 'antd';
 
 export function PageHeader({

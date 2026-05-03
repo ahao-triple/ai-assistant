@@ -258,6 +258,29 @@ body {
   padding-inline: 10px !important;
 }
 
+.think-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--surface-border) !important;
+  background: transparent !important;
+  color: var(--app-text-soft) !important;
+  border-radius: 999px !important;
+  padding-inline: 10px !important;
+}
+
+.think-tag-on {
+  color: #0f766e !important;
+  background: rgba(20, 184, 166, 0.12) !important;
+  border-color: rgba(20, 184, 166, 0.2) !important;
+}
+
+:root[data-theme='dark'] .think-tag-on {
+  color: #99f6e4 !important;
+  background: rgba(45, 212, 191, 0.18) !important;
+  border-color: rgba(45, 212, 191, 0.24) !important;
+}
+
 .glass-card {
   border: 1px solid var(--surface-border) !important;
   background: var(--surface) !important;
@@ -360,6 +383,24 @@ body {
   align-items: center;
   gap: 16px;
   margin-bottom: 18px;
+}
+
+.field-label-with-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.preset-think-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.preset-think-summary {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .conversation-item {
@@ -492,6 +533,12 @@ body {
   padding-top: 4px;
 }
 
+.assistant-message-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .user-bubble {
   padding: 14px 18px;
   border-radius: 22px;
@@ -535,6 +582,112 @@ body {
 
 .typing-dots span:nth-child(3) {
   animation-delay: 0.32s;
+}
+
+.thinking-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.08), rgba(24, 24, 27, 0.03));
+  border: 1px solid rgba(20, 184, 166, 0.14);
+  overflow: hidden;
+}
+
+:root[data-theme='dark'] .thinking-card {
+  background: linear-gradient(135deg, rgba(45, 212, 191, 0.14), rgba(244, 244, 245, 0.04));
+  border-color: rgba(45, 212, 191, 0.18);
+}
+
+.thinking-orbit {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 2px solid rgba(20, 184, 166, 0.2);
+  border-top-color: rgba(13, 148, 136, 0.9);
+  animation: think-spin 1s linear infinite;
+}
+
+.thinking-title {
+  color: var(--app-text) !important;
+}
+
+.thinking-copy {
+  margin-top: 4px;
+  color: var(--app-text-soft);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.think-panel {
+  border-radius: 18px;
+  border: 1px solid var(--surface-border);
+  background: var(--surface-strong);
+  overflow: hidden;
+}
+
+.think-panel summary {
+  list-style: none;
+}
+
+.think-panel summary::-webkit-details-marker {
+  display: none;
+}
+
+.think-panel-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  cursor: pointer;
+  color: var(--app-text-soft);
+}
+
+.think-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.think-panel-arrow {
+  transition: transform 0.2s ease;
+}
+
+.think-panel[open] .think-panel-arrow {
+  transform: rotate(180deg);
+}
+
+.think-panel-content {
+  margin: 0 !important;
+  padding: 0 14px 14px;
+  white-space: pre-wrap;
+  line-height: 1.75;
+  color: var(--app-text-soft) !important;
+}
+
+.answer-panel {
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--surface-strong);
+  border: 1px solid var(--surface-border);
+}
+
+.answer-panel-label {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--app-text-faint);
+}
+
+.answer-panel-content {
+  color: var(--app-text) !important;
 }
 
 .chat-empty-screen {
@@ -613,6 +766,36 @@ body {
   gap: 18px;
 }
 
+.preset-multi-select .ant-select-selector {
+  border-radius: 18px !important;
+  border: 1px solid var(--surface-border) !important;
+  background: var(--surface-strong) !important;
+  box-shadow: none !important;
+  padding: 8px 10px !important;
+}
+
+.preset-multi-select.ant-select-focused .ant-select-selector,
+.preset-multi-select:hover .ant-select-selector {
+  border-color: rgba(24, 24, 27, 0.18) !important;
+}
+
+:root[data-theme='dark'] .preset-multi-select.ant-select-focused .ant-select-selector,
+:root[data-theme='dark'] .preset-multi-select:hover .ant-select-selector {
+  border-color: rgba(244, 244, 245, 0.18) !important;
+}
+
+.preset-multi-select .ant-select-selection-item {
+  border: 1px solid transparent !important;
+  background: rgba(24, 24, 27, 0.08) !important;
+  color: var(--app-text) !important;
+  border-radius: 999px !important;
+  padding-inline: 10px !important;
+}
+
+:root[data-theme='dark'] .preset-multi-select .ant-select-selection-item {
+  background: rgba(244, 244, 245, 0.1) !important;
+}
+
 .metric-label {
   color: var(--app-text) !important;
   font-size: 18px;
@@ -632,6 +815,32 @@ body {
 
 .data-table-card .ant-table-tbody > tr:hover > td {
   background: var(--surface-muted) !important;
+}
+
+.ant-select-dropdown {
+  border-radius: 18px !important;
+  border: 1px solid var(--surface-border) !important;
+  background: var(--surface-strong) !important;
+  box-shadow: var(--surface-shadow) !important;
+  padding: 8px !important;
+}
+
+.ant-select-item {
+  border-radius: 12px !important;
+}
+
+.ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+  background: var(--surface-muted) !important;
+}
+
+.ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  color: var(--app-text) !important;
+  background: linear-gradient(135deg, rgba(24, 24, 27, 0.08), rgba(24, 24, 27, 0.14)) !important;
+  font-weight: 600;
+}
+
+:root[data-theme='dark'] .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
+  background: linear-gradient(135deg, rgba(244, 244, 245, 0.08), rgba(244, 244, 245, 0.14)) !important;
 }
 
 .app-menu .ant-menu-item:hover,
@@ -701,6 +910,15 @@ body {
   }
 }
 
+@keyframes think-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (max-width: 1100px) {
   .login-grid,
   .chat-workspace {
@@ -748,6 +966,10 @@ body {
     grid-template-columns: 1fr;
   }
 
+  .preset-think-grid {
+    grid-template-columns: 1fr;
+  }
+
   .starter-grid {
     grid-template-columns: 1fr;
   }
@@ -764,5 +986,9 @@ body {
   .composer-surface,
   .composer-meta {
     width: calc(100% - 24px);
+  }
+
+  .chat-toolbar {
+    flex-wrap: wrap;
   }
 }

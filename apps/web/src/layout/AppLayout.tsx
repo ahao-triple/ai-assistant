@@ -1,3 +1,7 @@
+/**
+ * 文件说明：应用整体布局组件，负责侧边导航、顶部信息和内容区域排布。
+ * 备注：本文件已补充中文注释，目的是帮助后续维护者快速理解职责边界与实现意图。
+ */
 import { Avatar, Button, Layout, Menu, Segmented, Tag, Typography } from 'antd';
 import {
   AppstoreOutlined,
@@ -29,6 +33,7 @@ export function AppLayout({
   const navigate = useNavigate();
   const location = useLocation();
 
+  // 管理员和普通用户看到的导航不一样，这里直接基于角色构造菜单项，避免写两套路由壳子。
   const items = [
     { key: '/chat', icon: <MessageOutlined />, label: '聊天' },
     ...(user.role === 'admin'
@@ -57,6 +62,7 @@ export function AppLayout({
           mode="inline"
           selectedKeys={[location.pathname]}
           items={items}
+          // 点击菜单直接使用路由跳转，让布局层成为应用主导航入口。
           onClick={({ key }) => navigate(key)}
         />
         <div className="sider-footer">
@@ -100,6 +106,7 @@ export function AppLayout({
               icon={<LogoutOutlined />}
               className="ghost-button"
               onClick={() => {
+                // 退出时先清理本地登录态，再跳回登录页，防止残留旧 Token。
                 clearStoredAuth();
                 navigate('/login');
               }}

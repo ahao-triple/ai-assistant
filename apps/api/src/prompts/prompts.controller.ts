@@ -1,3 +1,7 @@
+/**
+ * 文件说明：Prompt 控制器，负责 Prompt 的管理型接口。
+ * 备注：本文件已补充中文注释，目的是帮助后续维护者快速理解职责边界与实现意图。
+ */
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { Roles } from '../auth/decorators/roles.decorator';

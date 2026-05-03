@@ -1,3 +1,7 @@
+/**
+ * 文件说明：模型控制器，提供管理员查询当前 OpenAI 兼容平台模型列表的能力。
+ * 备注：本文件已补充中文注释，目的是帮助后续维护者快速理解职责边界与实现意图。
+ */
 import { Controller, Get, UseGuards } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { Roles } from '../auth/decorators/roles.decorator';

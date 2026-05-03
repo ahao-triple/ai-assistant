@@ -1,3 +1,7 @@
+/**
+ * 文件说明：初始化数据库演示数据，确保开发环境首次启动后就能直接登录并验证完整业务流程。
+ * 备注：本文件已补充中文注释，目的是帮助后续维护者快速理解职责边界与实现意图。
+ */
 import { config } from 'dotenv';
 import { resolve } from 'path';
 import { PrismaClient, PromptType, Role } from '@prisma/client';
@@ -122,6 +126,8 @@ async function main() {
       model: 'gpt-4o',
       temperature: 0.7,
       isActive: true,
+      enableUserThink: false,
+      enableAdminThink: true,
     },
     create: {
       id: 'seed-default-preset',
@@ -129,6 +135,8 @@ async function main() {
       description: '用于日常问答和内部知识查询',
       model: 'gpt-4o',
       temperature: 0.7,
+      enableUserThink: false,
+      enableAdminThink: true,
     },
   });
 

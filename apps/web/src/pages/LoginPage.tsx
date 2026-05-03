@@ -1,3 +1,7 @@
+/**
+ * 文件说明：登录页，负责账号登录、错误提示和登录成功后的跳转。
+ * 备注：本文件已补充中文注释，目的是帮助后续维护者快速理解职责边界与实现意图。
+ */
 import { Button, Card, Form, Input, Space, Typography, message } from 'antd';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -42,11 +46,12 @@ export function LoginPage({ onLogin }: { onLogin: (user: User) => void }) {
             onFinish={async (values) => {
               setLoading(true);
               try {
+                // 登录成功后把 Token 和用户信息存到本地，再把全局登录态同步给根组件。
                 const response = await apiClient.post('/auth/login', values);
                 setStoredAuth(response.data.accessToken, response.data.user);
                 onLogin(response.data.user);
                 navigate('/chat');
-              } catch (error) {
+              } catch {
                 message.error('登录失败，请检查邮箱和密码');
               } finally {
                 setLoading(false);

@@ -1,3 +1,7 @@
+/**
+ * 文件说明：Prompt 服务，提供 Prompt 的 CRUD 数据访问能力。
+ * 备注：本文件已补充中文注释，目的是帮助后续维护者快速理解职责边界与实现意图。
+ */
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePromptDto } from './dto/create-prompt.dto';

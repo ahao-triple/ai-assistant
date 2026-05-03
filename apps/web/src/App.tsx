@@ -1,3 +1,7 @@
+/**
+ * 文件说明：前端根组件，负责应用级初始化、路由树、主题切换和登录态恢复。
+ * 备注：本文件已补充中文注释，目的是帮助后续维护者快速理解职责边界与实现意图。
+ */
 import { ConfigProvider, Spin, theme as antdTheme } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import { useEffect, useState } from 'react';
@@ -18,6 +22,7 @@ import type { User } from './types';
 type ThemeMode = 'light' | 'dark';
 
 export default function App() {
+  // 首屏先从本地缓存恢复用户和主题，避免刷新后页面闪回未登录状态。
   const [user, setUser] = useState<User | null>(getStoredUser());
   const [loading, setLoading] = useState(Boolean(getStoredToken()));
   const [theme, setTheme] = useState<ThemeMode>(() => {
@@ -27,16 +32,19 @@ export default function App() {
 
   useEffect(() => {
     async function bootstrap() {
+      // 如果本地没有 Token，说明用户尚未登录，不需要再访问后端验证。
       if (!getStoredToken()) {
         setLoading(false);
         return;
       }
 
       try {
+        // 页面刷新后通过 /auth/me 重新确认登录态，并同步最新用户信息到本地缓存。
         const response = await apiClient.get('/auth/me');
         setStoredAuth(getStoredToken()!, response.data);
         setUser(response.data);
       } catch {
+        // Token 失效时清空本地缓存，避免前端继续持有无效登录态。
         localStorage.clear();
         setUser(null);
       } finally {
@@ -48,6 +56,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    // 主题切换结果同步到 html 根节点和 localStorage，保证刷新后仍能保留用户偏好。
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('theme', theme);
   }, [theme]);
@@ -60,6 +69,7 @@ export default function App() {
     <ConfigProvider
       locale={zhCN}
       theme={{
+        // 主题配置集中放在根组件，便于整个后台页面保持统一视觉语言。
         algorithm:
           theme === 'dark'
             ? antdTheme.darkAlgorithm

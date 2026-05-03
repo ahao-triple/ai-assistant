@@ -1,6 +1,12 @@
+/**
+ * 文件说明：聊天页，负责加载 Preset、切换会话、发送消息以及展示 AI 回复。
+ * 备注：本文件已补充中文注释，目的是帮助后续维护者快速理解职责边界与实现意图。
+ */
 import {
   ArrowUpOutlined,
   EditOutlined,
+  ThunderboltOutlined,
+  DownOutlined,
 } from '@ant-design/icons';
 import {
   Button,
@@ -18,12 +24,41 @@ import { apiClient } from '../api/client';
 import type { Conversation, Message, PromptPreset, User } from '../types';
 
 function createTempMessage(role: Message['role'], content: string): Message {
+  // 前端乐观更新时需要临时消息 ID，避免等待后端返回后界面才出现占位内容。
   return {
     id: `temp-${role}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     role,
     content,
     createdAt: new Date().toISOString(),
   };
+}
+
+function extractThinkParts(content: string) {
+  const match = content.match(/<think>([\s\S]*?)<\/think>/i);
+  if (!match) {
+    return {
+      hasThink: false,
+      think: '',
+      answer: content.trim(),
+    };
+  }
+
+  const think = match[1].trim();
+  const answer = content.replace(match[0], '').trim();
+
+  return {
+    hasThink: true,
+    think,
+    answer,
+  };
+}
+
+function stripThinkTags(content: string) {
+  return content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+}
+
+function hasThinkTags(content: string) {
+  return /<think>[\s\S]*?<\/think>/i.test(content);
 }
 
 export function ChatPage({ user }: { user: User }) {
@@ -39,6 +74,7 @@ export function ChatPage({ user }: { user: User }) {
   const chatScrollRef = useRef<HTMLDivElement | null>(null);
 
   async function loadInitial() {
+    // 页面初始化时并行拉取 Preset 与会话列表，减少首屏等待时间。
     const [presetRes, conversationRes] = await Promise.all([
       apiClient.get('/presets/mine'),
       apiClient.get('/chat/conversations'),
@@ -49,6 +85,7 @@ export function ChatPage({ user }: { user: User }) {
   }
 
   function stopStreaming() {
+    // 每次切换会话或组件卸载前都要清理定时器，避免旧动画继续写入状态。
     if (streamTimerRef.current) {
       window.clearInterval(streamTimerRef.current);
       streamTimerRef.current = null;
@@ -62,12 +99,14 @@ export function ChatPage({ user }: { user: User }) {
     stopStreaming();
     setActiveConversation(conversation);
 
+    // 非动画场景直接展示完整消息；只有在新回复返回时才播放逐字渲染效果。
     if (!options?.animateLastAssistant) {
       setDisplayConversation(conversation);
       setIsAssistantTyping(false);
       return;
     }
 
+    // 这里只对最后一条 assistant 消息做动画，既保留“流式感”，又不需要真正接入流式接口。
     const lastAssistantIndex = [...conversation.messages]
       .map((item, index) => ({ item, index }))
       .reverse()
@@ -80,6 +119,7 @@ export function ChatPage({ user }: { user: User }) {
     }
 
     const targetMessage = conversation.messages[lastAssistantIndex];
+    const targetContainsThinkTags = hasThinkTags(targetMessage.content);
     const skeletonMessages = conversation.messages.map((item, index) =>
       index === lastAssistantIndex ? { ...item, content: '' } : item,
     );
@@ -87,10 +127,20 @@ export function ChatPage({ user }: { user: User }) {
     setDisplayConversation({ ...conversation, messages: skeletonMessages });
     setIsAssistantTyping(true);
 
+    // 如果模型回复里包含 <think> 标签，就不要逐字显示原始内容，否则会把标签本身闪给用户看。
+    if (targetContainsThinkTags) {
+      window.setTimeout(() => {
+        setDisplayConversation(conversation);
+        setIsAssistantTyping(false);
+      }, 520);
+      return;
+    }
+
     let cursor = 0;
     const fullText = targetMessage.content;
     const step = Math.max(1, Math.ceil(fullText.length / 90));
 
+    // 使用定时器模拟逐步输出，让当前 MVP 在没有流式接口时也能保留聊天反馈感。
     streamTimerRef.current = window.setInterval(() => {
       cursor = Math.min(fullText.length, cursor + step);
       setDisplayConversation((currentConversation) => {
@@ -116,11 +166,13 @@ export function ChatPage({ user }: { user: User }) {
   }
 
   async function openConversation(id: string) {
+    // 点击左侧会话列表时，按需拉取完整消息，避免列表接口一次返回过多内容。
     const response = await apiClient.get(`/chat/conversations/${id}`);
     renderConversation(response.data);
   }
 
   function resetConversation() {
+    // 新对话并不会立刻创建数据库记录，而是等用户真正发送消息后再建会话。
     stopStreaming();
     setActiveConversation(null);
     setDisplayConversation(null);
@@ -134,6 +186,7 @@ export function ChatPage({ user }: { user: User }) {
       return;
     }
 
+    // 先用乐观更新把用户消息和“AI 正在回复”占位展示出来，提升交互流畅度。
     const optimisticConversation: Conversation = displayConversation
       ? {
           ...displayConversation,
@@ -166,6 +219,7 @@ export function ChatPage({ user }: { user: User }) {
         content: trimmedContent,
         conversationId: activeConversation?.id,
       });
+      // 以后端返回的真实会话为准，再触发一次逐字展示，保证状态与数据库完全一致。
       renderConversation(response.data.conversation, { animateLastAssistant: true });
       await loadInitial();
     } catch {
@@ -185,6 +239,7 @@ export function ChatPage({ user }: { user: User }) {
   }, []);
 
   useEffect(() => {
+    // 每次消息变化都把滚动条推到最底部，保证用户能立即看到最新一条对话。
     chatScrollRef.current?.scrollTo({
       top: chatScrollRef.current.scrollHeight,
       behavior: 'smooth',
@@ -192,6 +247,11 @@ export function ChatPage({ user }: { user: User }) {
   }, [displayConversation, isAssistantTyping]);
 
   const currentPreset = presets.find((preset) => preset.id === presetId);
+  const showThink = currentPreset
+    ? user.role === 'admin'
+      ? currentPreset.enableAdminThink
+      : currentPreset.enableUserThink
+    : false;
 
   return (
     <div className="chat-workspace">
@@ -241,6 +301,12 @@ export function ChatPage({ user }: { user: User }) {
               options={presets.map((preset) => ({ label: preset.name, value: preset.id }))}
             />
             {currentPreset ? <Tag className="soft-tag">{currentPreset.model}</Tag> : null}
+            {currentPreset ? (
+              <Tag className={showThink ? 'think-tag think-tag-on' : 'think-tag'}>
+                <ThunderboltOutlined />
+                {showThink ? '展示 Think' : '隐藏 Think'}
+              </Tag>
+            ) : null}
           </div>
         </div>
 
@@ -254,6 +320,12 @@ export function ChatPage({ user }: { user: User }) {
                     item.content.length === 0 &&
                     index === arr.length - 1 &&
                     isAssistantTyping;
+                  const parsedAssistantContent =
+                    item.role === 'assistant' ? extractThinkParts(item.content) : null;
+                  const visibleAnswer =
+                    item.role === 'assistant'
+                      ? (parsedAssistantContent?.answer || stripThinkTags(item.content) || item.content)
+                      : item.content;
 
                   return (
                     <div
@@ -269,15 +341,52 @@ export function ChatPage({ user }: { user: User }) {
                         }`}
                       >
                         {isPlaceholderAssistant ? (
-                          <div className="typing-dots">
-                            <span />
-                            <span />
-                            <span />
-                          </div>
+                          hasThinkTags(activeConversation?.messages?.[activeConversation.messages.length - 1]?.content ?? '') ||
+                          showThink ? (
+                            <div className="thinking-card">
+                              <div className="thinking-orbit" />
+                              <div>
+                                <Typography.Text strong className="thinking-title">
+                                  AI 正在思考
+                                </Typography.Text>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="typing-dots">
+                              <span />
+                              <span />
+                              <span />
+                            </div>
+                          )
                         ) : (
-                          <Typography.Paragraph className="message-content">
-                            {item.content}
-                          </Typography.Paragraph>
+                          item.role === 'assistant' ? (
+                            <div className="assistant-message-stack">
+                              {showThink && parsedAssistantContent?.hasThink && parsedAssistantContent.think ? (
+                                <details className="think-panel">
+                                  <summary className="think-panel-summary">
+                                    <span className="think-panel-title">
+                                      <ThunderboltOutlined />
+                                      Think
+                                    </span>
+                                    <DownOutlined className="think-panel-arrow" />
+                                  </summary>
+                                  <Typography.Paragraph className="think-panel-content">
+                                    {parsedAssistantContent.think}
+                                  </Typography.Paragraph>
+                                </details>
+                              ) : null}
+                              <div className="answer-panel">
+                                <div className="answer-panel-label">正式回答</div>
+                                <Typography.Paragraph className="message-content answer-panel-content">
+                                  {visibleAnswer}
+                                </Typography.Paragraph>
+                              </div>
+                            </div>
+                          ) : (
+                            <Typography.Paragraph className="message-content">
+                              {item.content}
+                            </Typography.Paragraph>
+                          )
                         )}
                       </div>
                     </div>
@@ -302,8 +411,12 @@ export function ChatPage({ user }: { user: User }) {
           <div className="composer-dock">
             <div className="composer-meta">
               <Tag className="soft-tag">{currentPreset?.name ?? '未选择 Preset'}</Tag>
+              <Tag className={showThink ? 'think-tag think-tag-on' : 'think-tag'}>
+                {user.role === 'admin' ? '管理员模式' : '用户模式'} ·
+                {showThink ? ' 展示 Think' : ' 仅看正式回答'}
+              </Tag>
               <Typography.Text className="muted">
-                `Enter` 换行，发送请点右侧按钮
+                `Enter` 发送，`Shift + Enter` 换行
               </Typography.Text>
             </div>
             <div className="composer-surface">
@@ -312,6 +425,16 @@ export function ChatPage({ user }: { user: User }) {
                 placeholder="给 AI 发送消息..."
                 value={content}
                 onChange={(event) => setContent(event.target.value)}
+                onPressEnter={(event) => {
+                  if (event.shiftKey) {
+                    return;
+                  }
+
+                  event.preventDefault();
+                  if (!loading) {
+                    void sendMessage();
+                  }
+                }}
               />
               <Button
                 type="primary"

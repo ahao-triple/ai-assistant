@@ -57,6 +57,8 @@ model PromptPreset {
   model           String
   temperature     Float                            @default(0.7)
   isActive        Boolean                          @default(true)
+  enableUserThink Boolean                          @default(false)
+  enableAdminThink Boolean                         @default(true)
   promptLinks     PromptPresetPrompt[]
   userLinks       PromptPresetUser[]
   knowledgeLinks  PromptPresetKnowledgeDocument[]

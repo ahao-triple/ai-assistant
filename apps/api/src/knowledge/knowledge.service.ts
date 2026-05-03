@@ -1,3 +1,7 @@
+/**
+ * 文件说明：知识库服务，负责文件校验、文本提取和知识文档持久化。
+ * 备注：本文件已补充中文注释，目的是帮助后续维护者快速理解职责边界与实现意图。
+ */
 import {
   BadRequestException,
   Injectable,
@@ -15,6 +19,7 @@ export class KnowledgeService {
   constructor(private readonly prisma: PrismaService) {}
 
   findAll() {
+    // 管理页按创建时间倒序展示，方便管理员优先看到最近上传或修改过的文档。
     return this.prisma.knowledgeDocument.findMany({
       orderBy: { createdAt: 'desc' },
     });
@@ -25,6 +30,7 @@ export class KnowledgeService {
       throw new BadRequestException('请上传文件');
     }
 
+    // 双重校验扩展名和 MIME 类型，可以拦掉大多数误传文件，避免二进制内容进入数据库。
     const fileName = file.originalname.toLowerCase();
     const hasValidExtension = ALLOWED_EXTENSIONS.some((ext) =>
       fileName.endsWith(ext),
@@ -40,6 +46,7 @@ export class KnowledgeService {
       throw new BadRequestException('知识库文件不能超过 50KB');
     }
 
+    // MVP 版本直接把纯文本写入数据库，后续如引入切片或向量化，也可从这里继续扩展。
     return this.prisma.knowledgeDocument.create({
       data: {
         name: file.originalname,

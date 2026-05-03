@@ -1,19 +1,26 @@
 # AGENTS.md
 
-## 项目目标
+## 1. 项目定位
 
-构建一个老板/小团队内部使用的 AI 助手 Web 应用。
+这是一个给老板或小团队内部使用的 AI 助手 Web 应用。
 
-这不是 SaaS 平台，不需要计费，不需要多租户，不需要复杂 Agent 系统。
+本项目目标非常明确：
 
-核心使用场景：
+- 提供一个可运行、可维护的内部 AI 助手 MVP
+- 让管理员能够管理 Prompt、Preset、知识文档与用户
+- 让普通用户基于被授权的 Preset 发起聊天
+- 保持后续可扩展，但当前不过度设计
 
-- 管理员创建多层级提示词
-- 管理员创建 Prompt 预设
-- 普通用户选择被授权的预设进行聊天
-- 可选绑定轻量知识库文档
+以下方向默认不做，除非后续需求明确提出：
 
-## 技术栈
+- SaaS 多租户
+- 计费系统
+- 复杂 Agent 编排
+- 工具调用执行
+- 向量数据库
+- 高复杂度工作流系统
+
+## 2. 技术栈
 
 ### 后端
 
@@ -22,7 +29,7 @@
 - REST API
 - Prisma ORM
 - PostgreSQL
-- JWT 登录认证
+- JWT 鉴权
 - OpenAI SDK
 
 ### 前端
@@ -30,19 +37,18 @@
 - React
 - Vite
 - TypeScript
-- 使用成熟现成 UI 组件库
-- 优先使用 Ant Design
+- Ant Design
 
 ### 基础设施
 
 - Docker
 - Docker Compose
 - pnpm
-- Monorepo 单仓库
+- Monorepo
 
-## 仓库结构
+## 3. 仓库结构约定
 
-使用以下结构：
+项目使用以下目录结构：
 
 ```txt
 ai-assistant/
@@ -50,7 +56,7 @@ ai-assistant/
     api/        # NestJS 后端
     web/        # React + Vite 前端
   packages/
-    shared/     # 可选共享类型
+    shared/     # 共享类型或公共常量
   docker-compose.yml
   pnpm-workspace.yaml
   package.json
@@ -58,174 +64,77 @@ ai-assistant/
   AGENTS.md
 ```
 
-启动要求
+## 4. 运行要求
 
-开发环境支持：
+### 本地开发
 
+需要支持以下命令：
+
+```bash
 pnpm install
 pnpm dev
+```
 
-生产环境支持：
+### 生产或演示环境
 
+需要支持以下命令：
+
+```bash
 docker compose up -d --build
+```
 
-用户角色
+## 5. 角色与权限
 
-只需要两个角色：
+系统只保留两个角色：
 
-admin
-user
+- `admin`
+- `user`
 
-admin 权限
+### admin 权限
 
-管理用户
-管理提示词
-管理 Prompt 预设
-管理知识库文档
-查看所有预设
-使用所有预设
+- 管理用户
+- 管理提示词
+- 管理 Prompt 预设
+- 管理知识库文档
+- 查看所有预设
+- 使用所有预设
 
-user 权限
+### user 权限
 
-登录
-只能查看分配给自己的预设
-只能使用分配给自己的预设聊天
-只能查看自己的聊天记录
+- 登录
+- 查看分配给自己的预设
+- 使用分配给自己的预设聊天
+- 查看自己的聊天记录
 
-后端代码风格
+## 6. 后端开发约定
 
-使用标准 NestJS 分层架构：
+采用标准 NestJS 分层结构：
 
-Controller：只接收 HTTP 请求，不写复杂业务逻辑
-Service：处理业务逻辑
-DTO：定义和校验请求参数
-Guard：处理登录认证和权限校验
-Module：按功能组织代码
+- `Controller`：只负责接收请求、返回响应，不写复杂业务逻辑
+- `Service`：承载业务逻辑
+- `DTO`：定义入参与校验规则
+- `Guard`：处理认证和权限控制
+- `Module`：按功能划分边界
 
-推荐模块：
+推荐模块如下：
 
-auth
-users
-prompts
-presets
-knowledge
-chat
-openai
+- `auth`
+- `users`
+- `prompts`
+- `presets`
+- `knowledge`
+- `chat`
+- `openai`
 
-Controller 必须保持简洁，不要把业务逻辑写进 Controller。
+### 后端代码规则
 
-数据库
+- Controller 必须保持简洁
+- Prompt 拼接逻辑必须独立封装，不能直接写进 Controller
+- 鉴权、角色判断、Preset 权限判断必须放在 Guard 或 Service 中
+- 所有请求体必须使用 DTO 校验
+- 所有返回遵循统一结构
 
-使用 Prisma 操作 PostgreSQL。
-
-至少需要这些模型：
-
-User
-Prompt
-PromptPreset
-PromptPresetPrompt
-PromptPresetUser
-KnowledgeDocument
-PromptPresetKnowledgeDocument
-Conversation
-Message
-
-Prompt 系统
-
-支持多层级提示词。
-
-Prompt 类型：
-
-global   # 全局规则
-persona  # 角色设定
-task     # 任务规则，例如翻译、润色、改写
-style    # 输出风格
-safety   # 禁止事项/边界规则
-
-Prompt 字段：
-
-id
-name
-type
-content
-isActive
-createdAt
-updatedAt
-
-聊天时按照以下顺序组合系统提示词：
-
-global -> persona -> task -> style -> safety -> knowledge context -> user input
-
-Prompt 拼接逻辑必须单独封装到 service/helper 中，不要直接写在 controller 里。
-
-Prompt 预设
-
-Preset 是一组可复用的 Prompt 组合。
-
-Preset 字段：
-
-id
-name
-description
-model
-temperature
-isActive
-createdAt
-updatedAt
-
-一个 Preset 可以：
-
-包含多个 Prompt
-分配给多个用户
-绑定多个知识库文档
-
-轻量知识库 MVP
-
-MVP 不做复杂 RAG。
-
-第一版只需要：
-
-管理员上传 txt / md 文件
-后端读取纯文本
-将文本存入 PostgreSQL
-单个知识文档限制 50KB
-Preset 可以绑定知识文档
-聊天时将绑定的知识文本插入 system context
-
-暂时不要实现：
-
-embedding
-向量数据库
-语义检索
-文档切片流水线
-
-代码结构要方便未来添加 pgvector / RAG。
-
-聊天流程
-
-用户发送聊天消息时：
-
-校验 JWT
-校验用户是否有权限使用该 Preset
-读取 Preset
-读取 Preset 绑定的有效 Prompt
-读取 Preset 绑定的知识库文档
-组合 system prompt
-拼接聊天历史
-调用 OpenAI API
-保存用户消息
-保存 AI 回复
-返回 AI 回复
-
-OpenAI API Key 只能存在后端环境变量里，绝不能暴露给前端。
-
-API 风格
-
-使用 REST API。
-
-所有请求体使用 DTO 校验。
-
-统一返回格式：
+统一响应结构：
 
 ```json
 {
@@ -234,138 +143,179 @@ API 风格
 }
 ```
 
-认证
+## 7. 数据库要求
 
-使用 JWT。
+数据库使用 Prisma + PostgreSQL。
 
-需要实现：
+至少保留以下模型：
 
-登录
-获取当前用户
-Auth Guard
-Admin Guard
+- `User`
+- `Prompt`
+- `PromptPreset`
+- `PromptPresetPrompt`
+- `PromptPresetUser`
+- `KnowledgeDocument`
+- `PromptPresetKnowledgeDocument`
+- `Conversation`
+- `Message`
 
-密码必须哈希存储，不能明文保存。
+### 数据安全要求
 
-前端页面
+- 密码必须哈希存储
+- 不能明文保存密码
+- `OPENAI_API_KEY` 只能存在后端环境变量
+- 前端绝不能直接接触 OpenAI Key
 
-必须实现这些页面：
+## 8. Prompt 与 Preset 规则
 
-/login
-/chat
-/admin
-/admin/users
-/admin/prompts
-/admin/presets
-/admin/knowledge
+### Prompt 类型
 
-前端要求：
+- `global`：全局规则
+- `persona`：角色设定
+- `task`：任务规则
+- `style`：输出风格
+- `safety`：边界与禁止事项
 
-布局清晰
-有侧边栏导航
-登录页
-聊天页带 Preset 选择器
-Admin CRUD 页面
-处理 loading 和 error 状态
-保存 JWT
-请求 API 时自动携带 JWT
+### Prompt 组合顺序
 
-环境变量
+聊天时系统提示词必须按如下顺序拼接：
 
-提供 .env.example。
+```txt
+global -> persona -> task -> style -> safety -> knowledge context -> user input
+```
 
-后端环境变量：
+### Preset 规则
 
+一个 Preset 可以：
+
+- 绑定多个 Prompt
+- 分配给多个用户
+- 绑定多个知识文档
+
+## 9. 轻量知识库 MVP 规则
+
+第一版知识库只做轻量方案：
+
+- 支持上传 `txt` / `md`
+- 后端读取纯文本
+- 文本内容存入 PostgreSQL
+- 单个文档限制 `50KB`
+- 聊天时将绑定文档直接插入系统上下文
+
+以下能力暂时不要实现：
+
+- embedding
+- 向量数据库
+- 语义检索
+- 文档切片流水线
+
+但代码结构要为未来扩展到 `pgvector / RAG` 留出空间。
+
+## 10. 聊天流程要求
+
+用户发送消息时，后端主流程必须包含：
+
+1. 校验 JWT
+2. 校验用户是否有权使用目标 Preset
+3. 读取 Preset
+4. 读取 Preset 绑定的有效 Prompt
+5. 读取 Preset 绑定的知识文档
+6. 组合 system prompt
+7. 拼接历史消息
+8. 调用 OpenAI API
+9. 保存用户消息
+10. 保存 AI 回复
+11. 返回结果
+
+## 11. 前端要求
+
+必须提供以下页面：
+
+- `/login`
+- `/chat`
+- `/admin`
+- `/admin/users`
+- `/admin/prompts`
+- `/admin/presets`
+- `/admin/knowledge`
+
+### 前端实现要求
+
+- 使用清晰的布局结构
+- 提供侧边栏导航
+- 登录页可直接完成登录
+- 聊天页提供 Preset 选择器
+- 管理页支持基础 CRUD
+- 明确处理 loading / empty / error 状态
+- 保存 JWT
+- 请求 API 时自动带上 JWT
+
+## 12. 环境变量要求
+
+提供根目录 `.env.example`。
+
+### 后端环境变量
+
+```env
 DATABASE_URL=
 JWT_SECRET=
 OPENAI_API_KEY=
 DEFAULT_OPENAI_MODEL=gpt-4o
-
-前端环境变量：
-
-VITE_API_BASE_URL=http://localhost:3000
-
-初始化数据
-
-提供 seed 脚本，创建：
-
-admin 用户
-普通 user 用户
-示例 prompts
-示例 preset
-示例 knowledge document
-
-本地开发默认账号可以简单，但必须写进 README。
-
-安全规则
-
-不能把 OpenAI API Key 暴露给前端
-所有 admin API 必须校验 admin 权限
-所有 chat API 必须校验 preset 使用权限
-所有请求体必须校验
-知识库文件限制 50KB
-不允许执行任意文件
-不实现 shell/tool execution
-
-MVP 优先级
-
-按以下顺序实现：
-
-Monorepo 初始化
-Docker Compose + PostgreSQL
-NestJS 后端
-Prisma schema 和迁移
-Auth 和 Users
-Prompt CRUD
-Preset CRUD
-Preset 分配用户
-Knowledge 上传
-Chat API
-React 前端
-README
-
-不要做
-
-不要实现：
-
-计费
-多租户 SaaS
-Agent 框架
-工具调用
-向量数据库
-复杂工作流编辑器
-插件系统
-审计日志
-组织/团队系统
-没必要的抽象
-
-目标是一个干净、可运行、方便维护的 MVP。
-
----
-
-## 给 Codex App 的第一条指令
-
-```md
-请先阅读项目根目录的 AGENTS.md，并严格遵守里面的开发规则。
-
-请从零生成这个 MVP 项目，优先实现：
-
-1. monorepo 项目结构
-2. Docker Compose PostgreSQL
-3. NestJS 后端
-4. Prisma schema
-5. 登录认证和用户权限
-6. prompts / presets / knowledge / chat 模块
-7. seed 初始化脚本
-8. README
-
-不要过度设计，不要实现 Agent、计费、多租户、向量数据库。先保证 MVP 可以跑起来。
-
-后续你可以对 Codex App 说：
-
-先只实现后端，不要写前端。
-
-或者：
-
-现在基于已有 API 实现 React + Vite 前端页面。
 ```
+
+### 前端环境变量
+
+```env
+VITE_API_BASE_URL=http://localhost:3000
+```
+
+## 13. 初始化数据要求
+
+需要提供 seed 脚本，至少包含：
+
+- 一个管理员账号
+- 一个普通用户账号
+- 示例 Prompt
+- 示例 Preset
+- 示例知识文档
+
+默认账号必须写进 README。
+
+## 14. 安全边界
+
+必须遵守以下安全规则：
+
+- 不向前端暴露 OpenAI API Key
+- 所有 admin API 必须校验 admin 权限
+- 所有 chat API 必须校验 preset 使用权限
+- 所有请求参数必须校验
+- 知识文档上传限制为 50KB
+- 不允许执行任意文件
+- 不实现 shell/tool execution
+
+## 15. 开发优先级
+
+新增需求或重构时，优先级默认如下：
+
+1. 保证主流程可运行
+2. 保证安全边界清晰
+3. 保持代码结构简单
+4. 保持后续可扩展
+5. 最后再考虑体验增强和视觉优化
+
+## 16. 文档与注释要求
+
+- README 需要覆盖安装、运行、环境变量、默认账号、核心接口和常见问题
+- 核心业务代码必须带中文注释
+- 注释应解释“为什么这样做”和“这一段负责什么”，而不是只复述代码表面行为
+- 不给生成产物、依赖目录添加无意义注释
+
+## 17. 给后续协作者的默认指令
+
+开始工作前先阅读本文件，并遵守以下原则：
+
+- 优先维护 MVP 主链路
+- 不要过度抽象
+- 不要引入多余基础设施
+- 先保证能跑，再考虑扩展
+- 优先修正文档、权限、安全和可维护性问题

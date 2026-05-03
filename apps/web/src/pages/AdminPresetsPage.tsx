@@ -1,4 +1,22 @@
-import { Button, Card, Form, Input, InputNumber, Select, Switch, Table, Tag, Typography, message } from 'antd';
+/**
+ * 文件说明：Preset 管理页，负责 Preset 列表展示、创建和修改关联关系。
+ * 备注：本文件已补充中文注释，目的是帮助后续维护者快速理解职责边界与实现意图。
+ */
+import { InfoCircleOutlined } from '@ant-design/icons';
+import {
+  Button,
+  Card,
+  Form,
+  Input,
+  InputNumber,
+  Select,
+  Switch,
+  Table,
+  Tag,
+  Tooltip,
+  Typography,
+  message,
+} from 'antd';
 import { useEffect, useState } from 'react';
 import { apiClient } from '../api/client';
 import { PageHeader } from '../components/PageHeader';
@@ -73,9 +91,42 @@ export function AdminPresetsPage() {
               <InputNumber min={0} max={2} step={0.1} style={{ width: '100%' }} />
             </Form.Item>
           </div>
+          <div className="preset-think-grid">
+            <Form.Item
+              name="enableUserThink"
+              label={(
+                <span className="field-label-with-help">
+                  用户显示 Think
+                  <Tooltip title="普通用户使用这个 Preset 查看 AI 回复时，是否展示 <think>...</think> 里的思考内容。默认关闭，只显示正式回答。">
+                    <InfoCircleOutlined />
+                  </Tooltip>
+                </span>
+              )}
+              valuePropName="checked"
+              initialValue={false}
+            >
+              <Switch />
+            </Form.Item>
+            <Form.Item
+              name="enableAdminThink"
+              label={(
+                <span className="field-label-with-help">
+                  管理员显示 Think
+                  <Tooltip title="管理员查看 AI 回复时，是否展示 <think>...</think> 里的思考内容。默认开启，便于调试 Prompt 和观察模型输出结构。">
+                    <InfoCircleOutlined />
+                  </Tooltip>
+                </span>
+              )}
+              valuePropName="checked"
+              initialValue={true}
+            >
+              <Switch />
+            </Form.Item>
+          </div>
           <Form.Item name="promptIds" label="绑定 Prompt">
             <Select
               mode="multiple"
+              className="preset-multi-select"
               options={prompts.map((item) => ({
                 label: `${item.name} (${item.type})`,
                 value: item.id,
@@ -85,6 +136,7 @@ export function AdminPresetsPage() {
           <Form.Item name="userIds" label="授权用户">
             <Select
               mode="multiple"
+              className="preset-multi-select"
               options={users.map((item) => ({
                 label: `${item.name} (${item.email})`,
                 value: item.id,
@@ -94,6 +146,7 @@ export function AdminPresetsPage() {
           <Form.Item name="knowledgeDocumentIds" label="绑定知识文档">
             <Select
               mode="multiple"
+              className="preset-multi-select"
               options={documents.map((item) => ({ label: item.name, value: item.id }))}
             />
           </Form.Item>
@@ -111,6 +164,19 @@ export function AdminPresetsPage() {
             { title: '名称', dataIndex: 'name' },
             { title: '模型', dataIndex: 'model' },
             { title: '温度', dataIndex: 'temperature' },
+            {
+              title: 'Think',
+              render: (_, record) => (
+                <div className="preset-think-summary">
+                  <Tag className={record.enableAdminThink ? 'think-tag think-tag-on' : 'think-tag'}>
+                    Admin {record.enableAdminThink ? 'Show' : 'Hide'}
+                  </Tag>
+                  <Tag className={record.enableUserThink ? 'think-tag think-tag-on' : 'think-tag'}>
+                    User {record.enableUserThink ? 'Show' : 'Hide'}
+                  </Tag>
+                </div>
+              ),
+            },
             { title: 'Prompt 数量', render: (_, record) => record.promptLinks.length },
             { title: '用户数量', render: (_, record) => record.userLinks.length },
             {
